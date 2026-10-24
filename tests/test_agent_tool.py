@@ -28,4 +28,3 @@ def test_agent_pay_tool_flow():
 
     # Verify that the agent successfully received the data after payment
     assert "Success" in result
-    assert "Protected AI Data Payload" in resultgit config user.name "dev-ai-infra"

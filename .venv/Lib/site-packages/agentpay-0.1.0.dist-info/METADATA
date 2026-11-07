@@ -1,0 +1,9 @@
+Metadata-Version: 2.4
+Name: agentpay
+Version: 0.1.0
+Summary: AgentPay SDK
+License-File: LICENSE
+Requires-Dist: httpx
+Requires-Dist: pydantic
+Requires-Dist: langchain-core
+Dynamic: license-file

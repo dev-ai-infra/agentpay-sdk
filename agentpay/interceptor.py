@@ -7,24 +7,26 @@ from agentpay.signer import SessionKeyClientWrapper
 
 
 class PaymentRequiredError(Exception):
-    """Raised when payment challenge is missing or processing fails."""
+    """Raised when payment challenge headers are missing or processing fails."""
     pass
 
 
 class AgentPayClient:
     """
     HTTP client wrapper that automatically intercepts 402 Payment Required
-    responses, signs the payment challenge, and retries the request.
+    responses, builds payment intents, signs them, and routes them through the gateway.
     """
 
     def __init__(
             self,
             signer: SessionKeyClientWrapper,
+            gateway_url: str,
             base_url: Optional[str] = None,
             timeout: float = 30.0,
             **kwargs
     ):
         self.signer = signer
+        self.gateway_url = gateway_url
 
         # Pass parameters directly to keep the static type analyzer fully satisfied
         if base_url:
@@ -33,24 +35,40 @@ class AgentPayClient:
             self.client = httpx.Client(timeout=timeout, **kwargs)
 
     def request(self, method: str, url: str, **kwargs) -> httpx.Response:
-        """Sends an HTTP request, handling 402 Payment Required flow."""
+        """Sends an HTTP request, handling the 402 Payment Required gateway flow."""
         response = self.client.request(method, url, **kwargs)
 
         if response.status_code == 402:
-            # Extract the payment challenge from the server response header
-            payment_challenge = response.headers.get("X-Payment-Challenge")
+            # Extract payment challenge parameters from provider response headers
+            recipient = response.headers.get("X-Payment-Recipient")
+            amount_usdc = response.headers.get("X-Payment-Amount")
+            challenge = response.headers.get("X-Payment-Challenge")
 
-            if not payment_challenge:
-                raise PaymentRequiredError("Received 402, but no X-Payment-Challenge header found.")
+            if not challenge or not recipient or not amount_usdc:
+                raise PaymentRequiredError("Received 402, but required payment challenge headers are missing.")
 
-            # Sign the challenge using the session key (e.g., EVM)
-            signature = self.signer.evm.sign_message(payment_challenge)
+            # Construct PaymentIntent structure with Base Builder Code suffix
+            payment_intent = {
+                "recipient": recipient,
+                "amountUSDC": amount_usdc,
+                "data": "0xbc46z84t"  # Base ecosystem Builder Code suffix
+            }
 
-            # Add the payment header and retry the request
-            headers = kwargs.get("headers", {})
-            headers["X-Payment"] = signature
-            kwargs["headers"] = headers
+            # Sign the payment intent using the session key client
+            signature = self.signer.evm.sign_message(challenge)
 
+            # Build payload for the Sphere #1 gateway
+            payload = {
+                "intent": payment_intent,
+                "challenge": challenge,
+                "signature": signature
+            }
+
+            # Submit signed payment intent to the gateway
+            gateway_response = httpx.post(self.gateway_url, json=payload)
+            gateway_response.raise_for_status()
+
+            # Re-issue original request following successful gateway settlement
             response = self.client.request(method, url, **kwargs)
 
         return response

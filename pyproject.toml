@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentpay"
+version = "0.1.0"
+description = "AgentPay SDK"
+dependencies = [
+    "httpx",
+    "pydantic",
+    "langchain-core"
+]
+
+[tool.setuptools.packages.find]
+include = ["agentpay*"]

@@ -1,0 +1,14 @@
+LICENSE
+README.md
+pyproject.toml
+agentpay/__init__.py
+agentpay/agent_tool.py
+agentpay/interceptor.py
+agentpay/signer.py
+agentpay.egg-info/PKG-INFO
+agentpay.egg-info/SOURCES.txt
+agentpay.egg-info/dependency_links.txt
+agentpay.egg-info/requires.txt
+agentpay.egg-info/top_level.txt
+tests/test_agent_tool.py
+tests/test_interceptor.py
